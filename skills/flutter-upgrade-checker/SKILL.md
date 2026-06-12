@@ -193,6 +193,31 @@ Nếu không có output analyze: ghi ❓ Unknown — "Không có output `flutter
 
 ---
 
+### Check 8: Icon packages — `IconData` final class [Flutter 3.44+]
+
+**Đọc** `references/flutter-344-changes.md` section "IconData trở thành final class".
+
+Scan `pubspec.yaml` tìm các packages đã biết bị ảnh hưởng:
+
+```bash
+grep -E "material_symbols_icons|font_awesome_flutter" pubspec.yaml
+```
+
+Logic:
+- Nếu `material_symbols_icons` có version < 4.2928.0 → 🔴 Critical: upgrade lên `^4.2928.0`
+- Nếu `font_awesome_flutter` có version < 11.0.0 → 🔴 Critical: upgrade lên `^11.0.0`
+- Nếu có packages khác extend `IconData` (scan `extends IconData` trong lib/): → 🔴 Critical, list từng file
+
+```bash
+grep -r "extends IconData" lib/ --include="*.dart"
+```
+
+Sau khi upgrade packages, kiểm tra API migration có cần không:
+- `material_symbols_icons 4.x+`: dùng `Symbols.icon_name` — nếu code đang dùng `MaterialSymbols.xxx` cần migrate
+- `font_awesome_flutter 11.x+`: dùng `FaIcon(FontAwesomeIcons.xxx)` — thường không cần thay đổi
+
+---
+
 ### Check 7: Apple Silicon / Rosetta [chỉ khi build trên macOS]
 
 Chỉ chạy nếu user đề cập build trên macOS hoặc target macOS/iOS trên macOS machine.
