@@ -64,6 +64,66 @@ IPHONEOS_DEPLOYMENT_TARGET = 13.0;
 | 3.32.x | Xcode 15 |
 | 3.44.x | Xcode 16 (verify tại release notes) |
 
+### UIScene Lifecycle Migration [Flutter 3.44 warning]
+
+Flutter 3.44 cảnh báo trong build log:
+```
+To ensure your app continues to launch on upcoming iOS versions, UIScene lifecycle support will soon be required.
+```
+
+**Dấu hiệu chưa migrate**: Không có `UIApplicationSceneManifest` trong `Info.plist` và không có `SceneDelegate`.
+
+**Migration gồm 3 bước:**
+
+**Bước 1 — Tạo `ios/Runner/SceneDelegate.swift`:**
+```swift
+import Flutter
+import UIKit
+
+class SceneDelegate: FlutterSceneDelegate {
+}
+```
+
+**Bước 2 — Thêm `configurationForConnecting` vào `AppDelegate.swift`:**
+```swift
+override func application(
+  _ application: UIApplication,
+  configurationForConnecting connectingSceneSession: UISceneSession,
+  options: UIScene.ConnectionOptions
+) -> UISceneConfiguration {
+  return UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+}
+```
+
+**Bước 3 — Thêm `UIApplicationSceneManifest` vào `Info.plist`** (đặt trước `UILaunchStoryboardName`):
+```xml
+<key>UIApplicationSceneManifest</key>
+<dict>
+    <key>UIApplicationSupportsMultipleScenes</key>
+    <false/>
+    <key>UISceneConfigurations</key>
+    <dict>
+        <key>UIWindowSceneSessionRoleApplication</key>
+        <array>
+            <dict>
+                <key>UISceneConfigurationName</key>
+                <string>Default Configuration</string>
+                <key>UISceneDelegateClassName</key>
+                <string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+                <key>UISceneStoryboardFile</key>
+                <string>Main</string>
+            </dict>
+        </array>
+    </dict>
+</dict>
+```
+
+**Bước 4 — Thêm `SceneDelegate.swift` vào `project.pbxproj`** (3 chỗ: PBXBuildFile, PBXFileReference, PBXGroup + PBXSourcesBuildPhase).
+
+> ⚠️ Firebase `configure()` vẫn giữ trong `didFinishLaunchingWithOptions` của AppDelegate — không di chuyển sang SceneDelegate.
+
+**Guide chính thức**: https://flutter.dev/to/uiscene-migration
+
 ---
 
 ### Android SDK Requirements
